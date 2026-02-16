@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'الرئيسية' if session.get('lang') == 'ar' else 'Home' }}{% endblock %}
+
+{% block content %}
+<section class="hero-section text-center position-relative">
+    <div id="particles-js"></div>
+    <div class="container hero-content py-5">
+        <h1 class="display-3 fw-bold mb-4">
+            {% if session.get('lang') == 'ar' %}
+            <span class="text-primary">حول بياناتك</span> إلى قرارات ذكية
+            {% else %}
+            Transform Your <span class="text-primary">Data</span> Into Smart Decisions
+            {% endif %}
+        </h1>
+        <p class="lead mb-5 px-5 mx-auto opacity-75" style="max-width: 800px;">
+            {% if session.get('lang') == 'ar' %}
+            منصة متكاملة لتحليل البيانات التسويقية والاقتصادية. ارفع ملفاتك واحصل على تقارير تفاعلية فورية متميزة تدعم
+            أعمالك.
+            {% else %}
+            The premium all-in-one platform for marketing and economic data analysis. Upload your files and unlock deep
+            insights with instant interactive reports.
+            {% endif %}
+        </p>
+
+        <div class="d-flex justify-content-center gap-3">
+            {% if not current_user.is_authenticated %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-5 shadow-lg">
+                {{ 'ابدأ الآن مجاناً' if session.get('lang') == 'ar' else 'Start Analysis Now' }}
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg px-5">
+                {{ 'دخول' if session.get('lang') == 'ar' else 'Member Login' }}
+            </a>
+            {% else %}
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-lg px-5 shadow-lg">
+                {{ 'الذهاب للوحة التحكم' if session.get('lang') == 'ar' else 'Go to Dashboard' }}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-body-tertiary">
+    <div class="container py-lg-5">
+        <div class="row text-center g-4">
+            <div class="col-md-4">
+                <div class="card h-100 p-4 border-0 shadow-soft">
+                    <div class="card-body">
+                        <div class="stats-card-icon mb-4 mx-auto icon-box-primary">
+                            <i data-lucide="upload-cloud"></i>
+                        </div>
+                        <h4 class="mb-3">{{ 'رفع الملفات' if session.get('lang') == 'ar' else 'Seamless Upload' }}</h4>
+                        <p class="text-muted">
+                            {{ 'دعم كامل لملفات Excel و CSV مع معالجة فورية فائقة السرعة.' if session.get('lang') ==
+                            'ar' else 'Hyper-fast processing for Excel and CSV files with zero lag.' }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-4 border-0 shadow-soft">
+                    <div class="card-body">
+                        <div class="stats-card-icon mb-4 mx-auto icon-box-success">
+                            <i data-lucide="pie-chart"></i>
+                        </div>
+                        <h4 class="mb-3">{{ 'تحليل ذكي' if session.get('lang') == 'ar' else 'Predictive Insights' }}
+                        </h4>
+                        <p class="text-muted">
+                            {{ 'رسوم بيانية تفاعلية تساعدك على فهم أداء حملاتك بدقة متناهية.' if session.get('lang') ==
+                            'ar' else 'Advanced interactive charts that uncover hidden patterns in your data.' }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-4 border-0 shadow-soft">
+                    <div class="card-body">
+                        <div class="stats-card-icon mb-4 mx-auto icon-box-warning">
+                            <i data-lucide="shield-check"></i>
+                        </div>
+                        <h4 class="mb-3">{{ 'خصوصية تامة' if session.get('lang') == 'ar' else 'Enterprise Security' }}
+                        </h4>
+                        <p class="text-muted">
+                            {{ 'بياناتك مشفرة ومحمية. نلتزم بأعلى معايير الخصوصية والأمان.' if session.get('lang') ==
+                            'ar' else 'Your privacy is our priority. We use enterprise-grade encryption for all data.'
+                            }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    particlesJS("particles-js", {
+        "particles": {
+            "number": { "value": 80, "density": { "enable": true, "value_area": 800 } },
+            "color": { "value": "#ffffff" },
+            "shape": { "type": "circle" },
+            "opacity": { "value": 0.3, "random": false },
+            "size": { "value": 2, "random": true },
+            "line_linked": { "enable": true, "distance": 150, "color": "#ffffff", "opacity": 0.2, "width": 1 },
+            "move": { "enable": true, "speed": 1.5, "direction": "none", "random": false, "straight": false, "out_mode": "out", "bounce": false }
+        },
+        "interactivity": {
+            "detect_on": "canvas",
+            "events": { "onhover": { "enable": true, "mode": "grab" }, "onclick": { "enable": true, "mode": "push" }, "resize": true },
+            "modes": { "grab": { "distance": 140, "line_linked": { "opacity": 1 } }, "push": { "particles_nb": 4 } }
+        },
+        "retina_detect": true
+    });
+</script>
+{% endblock %}

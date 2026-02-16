@@ -1,0 +1,11 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+pandas
+openpyxl
+plotly
+Flask-Session
+stripe
+statsmodels
+scikit-learn
+python-dotenv

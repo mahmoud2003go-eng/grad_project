@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="{{ session.get('lang', 'en') }}" dir="{{ 'rtl' if session.get('lang') == 'ar' else 'ltr' }}">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Data Analysis Platform | {% block title %}{% endblock %}</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&family=Cairo:wght@400;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    {% if session.get('lang') == 'ar' %}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css">
+    {% endif %}
+
+    <!-- Icons (Lucide Icons) -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.410.0/dist/umd/lucide.min.js"></script>
+    <style>
+        /* Global Icon Styles to ensure visibility */
+        .lucide {
+            width: 20px;
+            height: 20px;
+            stroke-width: 2.5px;
+            vertical-align: middle;
+        }
+
+        /* RTL adjustments for icons */
+        body[dir="rtl"] .me-1,
+        body[dir="rtl"] .me-2 {
+            margin-right: 0 !important;
+            margin-left: 0.5rem !important;
+        }
+    </style>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <!-- Particles.js -->
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+
+    <!-- Plotly -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+
+<body class="{{ 'rtl' if session.get('lang') == 'ar' else '' }}">
+    <!-- Theme Detection Script (Prevents White Flash) -->
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}">
+                <i data-lucide="activity" class="me-2 text-primary"></i>
+                <span class="fw-bold tracking-tight">DATA PLATFORM</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav {{ 'me-auto' if session.get('lang') == 'ar' else 'ms-auto' }} align-items-center">
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center" href="{{ url_for('main.index') }}">
+                            <i data-lucide="home" class="me-1" style="width: 18px;"></i>
+                            {{ 'الرئيسية' if session.get('lang') == 'ar' else 'Home' }}
+                        </a>
+                    </li>
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center" href="{{ url_for('dashboard.index') }}">
+                            <i data-lucide="layout-dashboard" class="me-1" style="width: 18px;"></i>
+                            {{ 'لوحة التحكم' if session.get('lang') == 'ar' else 'Dashboard' }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center" href="{{ url_for('dashboard.history') }}">
+                            <i data-lucide="history" class="me-1" style="width: 18px;"></i>
+                            {{ 'السجل' if session.get('lang') == 'ar' else 'History' }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link btn btn-outline-danger btn-sm text-danger ms-lg-3 px-3 rounded-pill d-flex align-items-center"
+                            href="{{ url_for('auth.logout') }}">
+                            <i data-lucide="log-out" class="me-1" style="width: 16px;"></i>
+                            {{ 'تسجيل خروج' if session.get('lang') == 'ar' else 'Logout' }}
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link d-flex align-items-center" href="{{ url_for('auth.login') }}">
+                            <i data-lucide="log-in" class="me-1" style="width: 18px;"></i>
+                            {{ 'دخول' if session.get('lang') == 'ar' else 'Login' }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link btn btn-primary btn-sm text-white ms-lg-2 px-4 rounded-pill d-flex align-items-center"
+                            href="{{ url_for('auth.register') }}">
+                            <i data-lucide="user-plus" class="me-1" style="width: 18px;"></i>
+                            {{ 'تسجيل' if session.get('lang') == 'ar' else 'Register' }}
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+
+                <!-- Language Toggle -->
+                <div class="d-flex align-items-center {{ 'me-3' if session.get('lang') != 'ar' else 'ms-3' }} gap-1">
+                    <a href="{{ url_for('main.set_language', lang='en') }}"
+                        class="btn btn-sm {{ 'btn-dark' if session.get('lang', 'en') == 'en' else 'btn-outline-secondary' }} px-3">EN</a>
+                    <a href="{{ url_for('main.set_language', lang='ar') }}"
+                        class="btn btn-sm {{ 'btn-dark' if session.get('lang') == 'ar' else 'btn-outline-secondary' }} px-3">AR</a>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button id="theme-toggle" class="btn btn-link p-0 ms-2" title="Toggle Theme">
+                    <i data-lucide="moon" class="d-block" id="theme-icon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="spinner-grow text-primary mb-3" role="status" style="width: 3rem; height: 3rem;">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <h4 class="fw-bold animate__animated animate__pulse animate__infinite">Processing data...</h4>
+        <p class="text-muted">This may take a few seconds.</p>
+
+        <!-- Skeleton UI Preview -->
+        <div class="card p-3 mt-4" style="width: 300px; opacity: 0.7;">
+            <div class="skeleton-header d-flex align-items-center mb-3">
+                <div class="skeleton rounded-circle me-3" style="width: 40px; height: 40px;"></div>
+                <div class="skeleton" style="width: 60%; height: 20px;"></div>
+            </div>
+            <div class="skeleton mb-2" style="width: 100%; height: 15px;"></div>
+            <div class="skeleton mb-2" style="width: 90%; height: 15px;"></div>
+            <div class="skeleton" style="width: 80%; height: 15px;"></div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    <div class="container mt-3">
+        {% with messages = get_flashed_messages(category_filter=["success", "error", "message"]) %}
+        {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-info alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Content -->
+    {% block content %}{% endblock %}
+
+    <!-- Footer -->
+    <footer class="py-4 mt-5 border-top">
+        <div class="container text-center text-muted">
+            <small>&copy; 2026 Data Analysis Platform. {{ 'جميع الحقوق محفوظة' if session.get('lang') == 'ar' else 'All
+                rights reserved.' }}</small>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function updateChartsTheme(theme) {
+            if (typeof Plotly === 'undefined') return;
+            const isDark = theme === 'dark';
+            const layoutUpdate = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: isDark ? '#f8fafc' : '#0f172a' },
+                xaxis: {
+                    gridcolor: isDark ? '#262626' : '#e2e8f0',
+                    zerolinecolor: isDark ? '#262626' : '#e2e8f0'
+                },
+                yaxis: {
+                    gridcolor: isDark ? '#262626' : '#e2e8f0',
+                    zerolinecolor: isDark ? '#262626' : '#e2e8f0'
+                }
+            };
+
+            const charts = document.querySelectorAll('.js-plotly-plot');
+            charts.forEach(chart => {
+                Plotly.relayout(chart, layoutUpdate);
+            });
+        }
+
+        // Initialize Lucide icons
+        document.addEventListener('DOMContentLoaded', function () {
+            lucide.createIcons();
+
+            // Theme Toggle Logic
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+            const html = document.documentElement;
+
+            // Check saved preference
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            html.setAttribute('data-theme', savedTheme);
+            updateIcon(savedTheme);
+
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = html.getAttribute('data-theme');
+                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+
+                html.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                updateIcon(newTheme);
+            });
+
+            function updateIcon(theme) {
+                if (theme === 'dark') {
+                    themeToggle.innerHTML = '<i data-lucide="sun"></i>';
+                } else {
+                    themeToggle.innerHTML = '<i data-lucide="moon"></i>';
+                }
+                lucide.createIcons();
+                updateChartsTheme(theme);
+            }
+
+            // Show Loading Overlay on Form Submit
+            const forms = document.querySelectorAll('form[enctype="multipart/form-data"]');
+            const overlay = document.getElementById('loading-overlay');
+
+            forms.forEach(form => {
+                form.addEventListener('submit', () => {
+                    overlay.style.display = 'flex';
+                });
+            });
+        });
+
+        // Auto-hide alerts
+        setTimeout(function () {
+            let alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function (alert) {
+                let bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'الأسعار' if session.get('lang') == 'ar' else 'Pricing' }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="fw-bold">{{ 'باقات الاشتراك' if session.get('lang') == 'ar' else 'Pricing Plans' }}</h1>
+        <p class="text-muted lead">
+            {{ 'اختر الباقة المناسبة لاحتياجاتك وابدأ التحليل المتقدم اليوم.' if session.get('lang') == 'ar' else
+            'Choose the plan that fits your needs and start advanced analysis today.' }}
+        </p>
+    </div>
+
+    <div class="row justify-content-center g-4">
+        <!-- Free Plan -->
+        <div class="col-md-5 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body p-5">
+                    <div class="text-uppercase text-muted small fw-bold mb-3 tracking-wider">{{ 'الباقة المجانية' if
+                        session.get('lang') == 'ar' else 'Starter Plan' }}</div>
+                    <h2 class="display-5 fw-extrabold mb-4">$0 <span class="text-small text-muted fw-normal"
+                            style="font-size: 0.4em;">/ {{
+                            'شهر' if session.get('lang') == 'ar' else 'month' }}</span></h2>
+
+                    <ul class="list-unstyled mb-5">
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{ 'رفع
+                            ملفات CSV/Excel' if
+                            session.get('lang') == 'ar' else 'Upload CSV/Excel files' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{
+                            'معاينة البيانات (10 صفوف)' if
+                            session.get('lang') == 'ar' else 'Data Preview (10 rows)' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{
+                            'إحصائيات عامة' if
+                            session.get('lang') ==
+                            'ar' else 'General Statistics' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center text-muted opacity-50">
+                            <i data-lucide="x-circle" class="text-danger me-2" style="width: 18px;"></i> {{ 'تحليلات
+                            الإيرادات' if
+                            session.get('lang') == 'ar' else 'Revenue Analysis' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center text-muted opacity-50">
+                            <i data-lucide="x-circle" class="text-danger me-2" style="width: 18px;"></i> {{ 'تصدير
+                            التقارير PDF' if
+                            session.get('lang')
+                            == 'ar' else 'Professional PDF Export' }}
+                        </li>
+                    </ul>
+
+                    {% if current_user.is_authenticated and current_user.plan == 'free' %}
+                    <button class="btn btn-outline-secondary w-100 py-3 disabled">{{ 'باقتك الحالية' if
+                        session.get('lang')
+                        == 'ar' else 'Active Status' }}</button>
+                    {% else %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-primary w-100 py-3">{{ 'ابدأ الآن'
+                        if
+                        session.get('lang') == 'ar' else 'Get Started' }}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Pro Plan -->
+        <div class="col-md-5 col-lg-4">
+            <div class="card h-100 border-0 shadow-lg gradient-light-blue-soft">
+                <div class="card-body p-5">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="text-uppercase text-primary small fw-bold tracking-wider">{{ 'باقة المحترفين' if
+                            session.get('lang') == 'ar' else 'Professional' }}</div>
+                        <span class="badge rounded-pill bg-primary px-3 py-2">{{ 'موثوق' if session.get('lang') == 'ar'
+                            else 'Best Value'
+                            }}</span>
+                    </div>
+                    <h2 class="display-5 fw-extrabold mb-4">$80 <span class="text-small text-muted fw-normal"
+                            style="font-size: 0.4em;">/ {{
+                            'شهر' if session.get('lang') == 'ar' else 'month' }}</span></h2>
+
+                    <ul class="list-unstyled mb-5">
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{ 'كل
+                            ميزات الباقة المجانية' if
+                            session.get('lang') == 'ar' else 'All Starter features' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{
+                            'تحليلات الإيرادات والعائد ROI' if
+                            session.get('lang') == 'ar' else 'Revenue & ROI Analysis' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{
+                            'تصدير تقارير PDF احترافية' if
+                            session.get('lang') == 'ar' else 'Professional PDF Export' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{ 'دعم
+                            فني متميز 24/7' if
+                            session.get('lang') ==
+                            'ar' else 'Priority 24/7 Support' }}
+                        </li>
+                        <li class="mb-3 d-flex align-items-center">
+                            <i data-lucide="check-circle-2" class="text-success me-2" style="width: 18px;"></i> {{
+                            'توقعات البيانات الذكية' if
+                            session.get('lang')
+                            == 'ar' else 'Smart Data Forecasting' }}
+                        </li>
+                    </ul>
+
+                    {% if current_user.is_authenticated %}
+                    {% if current_user.plan == 'paid' %}
+                    <button
+                        class="btn btn-success w-100 py-3 disabled d-flex align-items-center justify-content-center">
+                        <i data-lucide="check-circle" class="me-2" style="width: 18px;"></i> {{ 'أنت مشترك بالفعل' if
+                        session.get('lang') ==
+                        'ar'
+                        else 'Already Subscribed' }}
+                    </button>
+                    {% else %}
+                    <a href="{{ url_for('dashboard.checkout') }}"
+                        class="btn btn-primary w-100 py-3 btn-lg shadow-lg d-flex align-items-center justify-content-center">
+                        <i data-lucide="sparkles" class="me-2" style="width: 20px;"></i> {{ 'اشترك الآن' if
+                        session.get('lang') == 'ar' else 'Get Pro Now' }}
+                    </a>
+                    {% endif %}
+                    {% else %}
+                    <a href="{{ url_for('auth.register') }}"
+                        class="btn btn-primary w-100 py-3 btn-lg shadow-lg d-flex align-items-center justify-content-center">
+                        <i data-lucide="rocket" class="me-2" style="width: 18px;"></i> {{ 'سجل للاشتراك' if
+                        session.get('lang') == 'ar' else
+                        'Create Account' }}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

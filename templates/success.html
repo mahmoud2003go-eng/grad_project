@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'نجاح العملية' if session.get('lang') == 'ar' else 'Payment Success' }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6 text-center">
+            <div class="card-body p-5">
+                <div class="mb-5">
+                    <div class="stats-card-icon mx-auto mb-4"
+                        style="width: 100px; height: 100px; background-color: #ecfdf5; color: #10b981;">
+                        <i data-lucide="check-circle" style="width: 48px; height: 48px;"></i>
+                    </div>
+                </div>
+                {% if config.STRIPE_SIMULATION_MODE %}
+                <div class="alert alert-info py-2 small mb-4 border-0 d-inline-flex align-items-center">
+                    <i data-lucide="flask-conical" class="me-2" style="width: 16px;"></i> {{ 'تمت هذه العملية في وضع
+                    المحاكاة.' if
+                    session.get('lang') == 'ar' else 'This transaction was completed in Simulation Mode.' }}
+                </div>
+                {% endif %}
+                <h2 class="display-6 fw-extrabold mb-3">{{ 'تمت العملية بنجاح!' if session.get('lang') == 'ar' else
+                    'Payment Successful!' }}</h2>
+                <p class="text-muted lead mb-5 px-md-5">
+                    {{ 'مبروك! باقتك الآن هي "المحترفين". يمكنك الآن الوصول لكافة ميزات التحليل المتقدمة وتصدير
+                    التقارير.' if
+                    session.get('lang') == 'ar' else "Congratulations! Your account is now upgraded to Pro. You have
+                    full access to advanced analytics and professional PDF exporting." }}
+                </p>
+                <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
+                    <a href="{{ url_for('dashboard.index') }}"
+                        class="btn btn-primary btn-lg px-5 shadow-lg d-flex align-items-center">
+                        <i data-lucide="trending-up" class="me-2" style="width: 20px;"></i> {{ 'الذهاب للوحة التحكم' if
+                        session.get('lang') ==
+                        'ar' else 'Dashboard' }}
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+{% endblock %}

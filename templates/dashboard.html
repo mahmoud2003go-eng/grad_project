@@ -1,0 +1,664 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ 'لوحة التحكم' if session.get('lang') == 'ar' else 'Dashboard' }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Header -->
+    <div class="slide-section d-flex flex-column justify-content-center" id="slide-header">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold">{{ 'لوحة تحليل البيانات' if session.get('lang') == 'ar' else 'Data Analysis
+                    Dashboard' }}</h2>
+                <p class="text-muted">
+                    {{ 'أهلاً، ' if session.get('lang') == 'ar' else 'Welcome, ' }} {{ current_user.email }}
+                    <span class="badge {{ 'bg-success' if current_user.plan == 'paid' else 'bg-secondary' }} ms-2">
+                        {{ (current_user.plan|upper) }} {{ 'PLAN' }}
+                    </span>
+                </p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex gap-2">
+                <!-- PDF Export Button -->
+                {% if current_user.plan == 'paid' %}
+                <button onclick="exportPDF()" class="btn btn-outline-danger d-flex align-items-center">
+                    <i data-lucide="download" class="me-2" style="width: 18px;"></i> {{ 'تصدير PDF' if
+                    session.get('lang') == 'ar' else 'Export PDF' }}
+                </button>
+                {% endif %}
+
+                <button class="btn btn-primary d-flex align-items-center shadow-lg" data-bs-toggle="modal"
+                    data-bs-target="#uploadModal">
+                    <i data-lucide="upload" class="me-2" style="width: 18px;"></i> {{ 'رفع ملف جديد' if
+                    session.get('lang') == 'ar' else 'Upload Data' }}
+                </button>
+
+                {% if current_user.plan == 'free' %}
+                <a href="{{ url_for('main.upgrade') }}"
+                    class="btn btn-warning text-dark fw-bold d-flex align-items-center shadow-sm"
+                    style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); border: none;">
+                    <i data-lucide="sparkles" class="me-2" style="width: 18px;"></i> {{ 'ترقية للحساب المدفوع' if
+                    session.get('lang') == 'ar' else 'Upgrade to Pro' }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if file %}
+    <!-- Smart Narrative & Health Check Row (WITH PAYWALL) -->
+    <div class="slide-section d-flex flex-column justify-content-center">
+        <div class="row mb-4 animate__animated animate__fadeIn">
+            <!-- Smart Narrative -->
+            <div class="col-lg-8 mb-3 mb-lg-0">
+                <div class="position-relative">
+                    <!-- Paywall Overlay for Free Users -->
+                    {% if current_user.plan == 'free' %}
+                    <div class="upgrade-overlay text-center p-4 shadow-xl border-0">
+                        <div class="stats-card-icon mx-auto mb-3"
+                            style="background-color: var(--bg-hover); color: var(--primary); width: 56px; height: 56px;">
+                            <i data-lucide="lock" style="width: 28px; height: 28px;"></i>
+                        </div>
+                        <h5 class="fw-bold mb-2">
+                            {{ 'ميزة مدفوعة' if session.get('lang') == 'ar' else 'Premium Feature' }}
+                        </h5>
+                        <p class="mb-3 text-muted small px-3">
+                            {{ 'قم بالترقية لقراءة الملخص الذكي' if session.get('lang') == 'ar' else 'Upgrade to read AI
+                            insights' }}
+                        </p>
+                        <a href="{{ url_for('main.upgrade') }}" class="btn btn-primary btn-sm fw-bold shadow px-4">
+                            <i data-lucide="sparkles" class="me-1" style="width: 14px;"></i> {{ 'ترقية' if
+                            session.get('lang') == 'ar' else 'Upgrade' }}
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    <!-- Summary Content (Blurred if free) -->
+                    <div class="card shadow-sm border-0 h-100 {{ 'blurred-content' if current_user.plan == 'free' }}">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="bg-primary bg-opacity-10 p-2 rounded-circle me-3">
+                                    <i data-lucide="lightbulb" class="text-primary" style="width: 24px;"></i>
+                                </div>
+                                <h5 class="fw-bold mb-0">{{ 'ملخص سريع' if session.get('lang') == 'ar' else
+                                    'Quick Summary' }}</h5>
+                            </div>
+                            <p class="lead text-muted mb-0" style="font-size: 1.05rem; line-height: 1.7;">
+                                {{ narrative|safe }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Health Check -->
+            <div class="col-lg-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h6 class="fw-bold text-muted text-uppercase mb-0 tracking-wider">
+                                {{ 'جودة البيانات' if session.get('lang') == 'ar' else 'Data Health Score' }}
+                            </h6>
+                            {% set score = health_check.get('score', 100) %}
+                            <span
+                                class="badge {{ 'bg-success' if score >= 90 else 'bg-warning' if score >= 70 else 'bg-danger' }} rounded-pill px-3">
+                                {{ score }}/100
+                            </span>
+                        </div>
+
+                        <div class="progress mb-3" style="height: 10px;">
+                            <div class="progress-bar {{ 'bg-success' if score >= 90 else 'bg-warning' if score >= 70 else 'bg-danger' }}"
+                                role="progressbar" style="width: {{ score }}%" aria-valuenow="{{ score }}"
+                                aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+
+                        <ul class="list-unstyled mb-0 small">
+                            {% for issue in health_check.get('issues', []) %}
+                            <li class="d-flex align-items-start mb-2 text-muted">
+                                <i data-lucide="{{ 'check-circle' if score == 100 else 'alert-circle' }}"
+                                    class="{{ 'text-success' if score == 100 else 'text-warning' }} me-2 mt-1"
+                                    style="width: 16px; min-width: 16px;"></i>
+                                <span>{{ issue }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEW DETAILED AI REPORT SECTION (WITH PAYWALL) -->
+    {% if detailed_report %}
+    <div class="slide-section d-flex flex-column justify-content-center mb-5">
+        <div class="d-flex align-items-center mb-4 justify-content-center">
+            <h3 class="slide-title mb-0">{{ 'التقرير التفصيلي الشامل' if session.get('lang') == 'ar' else 'Detailed AI
+                Analysis Report' }}</h3>
+            <span class="badge bg-indigo-soft text-indigo ms-3 px-3 py-1 rounded-pill d-flex align-items-center">
+                <i data-lucide="bot" class="me-1" style="width: 14px;"></i> AI GENERATED
+            </span>
+        </div>
+
+        <div class="position-relative">
+            <!-- Paywall Overlay for Free Users -->
+            {% if current_user.plan == 'free' %}
+            <div class="upgrade-overlay text-center p-5 shadow-xl border-0">
+                <div class="stats-card-icon mx-auto mb-4"
+                    style="background-color: #fffbeb; color: #f59e0b; width: 64px; height: 64px;">
+                    <i data-lucide="lock" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h3 class="fw-bold mb-3">
+                    {{ 'ميزة مدفوعة' if session.get('lang') == 'ar' else 'Premium Report' }}
+                </h3>
+                <p class="mb-4 text-muted px-3" style="max-width: 500px;">
+                    {{ 'قم بالترقية الآن لقراءة التحليل الشامل من الذكاء الاصطناعي.' if session.get('lang') == 'ar' else
+                    'Upgrade to Pro to unlock full AI insights and detailed written reports.' }}
+                </p>
+                <a href="{{ url_for('main.upgrade') }}" class="btn btn-primary btn-lg fw-bold shadow-lg px-5">
+                    <i data-lucide="sparkles" class="me-2" style="width: 20px;"></i> {{ 'ترقية الآن' if
+                    session.get('lang') == 'ar' else 'Upgrade to Pro' }}
+                </a>
+            </div>
+            {% endif %}
+
+            <!-- Report Content (Blurred if free) -->
+            <div class="row g-4 {{ 'blurred-content' if current_user.plan == 'free' }}">
+                <!-- 1. Detailed Business Story -->
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-3 text-primary">
+                                <i data-lucide="book-open" class="me-2"></i>
+                                <h5 class="fw-bold mb-0">{{ 'قصة العمل' if session.get('lang') == 'ar' else 'Business
+                                    Story' }}</h5>
+                            </div>
+                            <p class="text-muted" style="line-height: 1.8;">
+                                {{ detailed_report.business_story | safe }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Profit & Loss Breakdown -->
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-3 text-success">
+                                <i data-lucide="banknote" class="me-2"></i>
+                                <h5 class="fw-bold mb-0">{{ 'التحليل المالي' if session.get('lang') == 'ar' else
+                                    'Financial Breakdown' }}</h5>
+                            </div>
+                            <p class="text-muted" style="line-height: 1.8;">
+                                {{ detailed_report.pnl_breakdown | safe }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. AI Expert Opinion -->
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0 h-100 bg-body-tertiary border-subtle">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-3 text-indigo">
+                                <i data-lucide="brain" class="me-2"></i>
+                                <h5 class="fw-bold mb-0">{{ 'رأي الخبير الافتراضي' if session.get('lang') == 'ar' else
+                                    'AI Expert Opinion' }}</h5>
+                            </div>
+                            <p class="opacity-75 fst-italic" style="line-height: 1.8;">
+                                "{{ detailed_report.ai_opinion | safe }}"
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Deep Dive Analysis -->
+                <div class="col-lg-6">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-body p-4">
+                            <div class="d-flex align-items-center mb-3 text-warning">
+                                <i data-lucide="zoom-in" class="me-2"></i>
+                                <h5 class="fw-bold mb-0">{{ 'تحليل معمق' if session.get('lang') == 'ar' else 'Deep Dive
+                                    Analysis' }}</h5>
+                            </div>
+                            <p class="text-muted" style="line-height: 1.8;">
+                                {{ detailed_report.deep_dive | safe }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- General Stats Cards -->
+    <div class="slide-section d-flex flex-column justify-content-center">
+        <h3 class="mb-4 slide-title text-center">{{ 'نظرة عامة' if session.get('lang') == 'ar' else 'Data Overview' }}
+        </h3>
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="card h-100 shadow-soft border-0">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stats-card-icon me-3 icon-box-slate">
+                                <i data-lucide="list"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-weight-bold text-muted text-uppercase mb-1 tracking-wider">
+                                    {{ 'عدد الصفوف' if session.get('lang') == 'ar' else 'Total Data Rows' }}
+                                </div>
+                                <div class="h4 mb-0 fw-bold">{{ general_stats.total_rows }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 shadow-soft border-0">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stats-card-icon me-3 icon-box-success">
+                                <i data-lucide="columns"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-weight-bold text-muted text-uppercase mb-1 tracking-wider">
+                                    {{ 'عدد الأعمدة' if session.get('lang') == 'ar' else 'Data Columns' }}
+                                </div>
+                                <div class="h4 mb-0 fw-bold">{{ general_stats.total_cols }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 shadow-soft border-0">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stats-card-icon me-3 icon-box-primary">
+                                <i data-lucide="megaphone"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-weight-bold text-muted text-uppercase mb-1 tracking-wider">
+                                    {{ 'القنوات' if session.get('lang') == 'ar' else 'Marketing Channels' }}
+                                </div>
+                                <div class="h4 mb-0 fw-bold">{{ general_stats.channels|length }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card h-100 shadow-soft border-0">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center">
+                            <div class="stats-card-icon me-3 icon-box-warning">
+                                <i data-lucide="layers"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs font-weight-bold text-muted text-uppercase mb-1 tracking-wider">
+                                    {{ 'فئات الخدمة' if session.get('lang') == 'ar' else 'Categories' }}
+                                </div>
+                                <div class="h4 mb-0 fw-bold">{{ general_stats.service_categories|length }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Preview (Visible to ALL) -->
+    <div class="slide-section d-flex flex-column justify-content-center">
+        <h3 class="mb-4 slide-title text-center">{{ 'عينة من البيانات' if session.get('lang') == 'ar' else 'Data Sample'
+            }}</h3>
+        <div class="card shadow-sm mb-4">
+            <div class="card-header py-3 bg-body-tertiary d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-secondary">
+                    {{ 'معاينة البيانات (أول 10 صفوف)' if session.get('lang') == 'ar' else 'Data Preview (First 10
+                    Rows)' }}
+                </h6>
+                <span class="badge border text-secondary">{{ file.filename }}</span>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                        <thead>
+                            <tr>
+                                {% for header in preview.headers %}
+                                <th class="bg-body-tertiary">{{ header }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in preview.rows %}
+                            <tr>
+                                {% for cell in row %}
+                                <td>{{ cell }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BASIC ANALYSIS (Available to Free) -->
+    <div class="slide-section d-flex flex-column justify-content-center">
+        <h3 class="mb-4 slide-title text-center">{{ 'تحليل العملاء' if session.get('lang') == 'ar' else 'Customer
+            Analysis' }}</h3>
+        <div class="row mb-4">
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-body-tertiary">
+                        <h6 class="m-0 font-weight-bold text-primary">{{ 'توزيع العملاء' if session.get('lang') == 'ar'
+                            else 'Customer Distribution' }}</h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="customer_type_chart"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-body-tertiary">
+                        <h6 class="m-0 font-weight-bold text-primary">{{ 'الظهور حسب القناة' if session.get('lang') ==
+                            'ar' else 'Impressions by Channel' }}</h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="channel_impressions_chart"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADVANCED ANALYSIS (Restricted for Free) -->
+    <div class="slide-section d-flex flex-column justify-content-center">
+        <h3 class="mb-4 slide-title text-center">{{ 'التحليل المتقدم' if session.get('lang') == 'ar' else 'Advanced
+            Analytics' }}</h3>
+        <div class="position-relative">
+            {% if current_user.plan == 'free' %}
+            <div class="upgrade-overlay text-center p-5 shadow-xl border-0">
+                <div class="stats-card-icon mx-auto mb-4"
+                    style="background-color: #fffbeb; color: #f59e0b; width: 64px; height: 64px;">
+                    <i data-lucide="lock" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h3 class="fw-bold mb-3">
+                    {{ 'ميزة مدفوعة' if session.get('lang') == 'ar' else 'Premium Analytics' }}
+                </h3>
+                <p class="mb-4 text-muted px-3">
+                    {{ 'قم بالترقية الآن لفتح تحليلات الإيرادات المتقدمة والعائد على الاستثمار وتقارير PDF.' if
+                    session.get('lang') == 'ar' else 'Unlock advanced revenue tracking, ROI analytics, and professional
+                    PDF reports with our Pro Plan.' }}
+                </p>
+                <a href="{{ url_for('main.upgrade') }}" class="btn btn-primary btn-lg fw-bold shadow-lg px-5">
+                    <i data-lucide="sparkles" class="me-2" style="width: 20px;"></i> {{ 'ترقية الآن' if
+                    session.get('lang') == 'ar' else 'Upgrade to Pro' }}
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="row mb-4 {{ 'blurred-content' if current_user.plan == 'free' }}">
+                <!-- Revenue Chart -->
+                <div class="col-lg-12 mb-4">
+                    <div class="card shadow-soft border-0">
+                        <div class="card-header py-3 border-0">
+                            <h6 class="m-0 font-weight-bold text-primary d-flex align-items-center">
+                                <i data-lucide="trending-up" class="me-2" style="width: 20px;"></i>
+                                {{ 'تحليل الإيرادات (مدفوع)' if session.get('lang') == 'ar' else 'Revenue Analytics
+                                (Premium)' }}
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            {% if current_user.plan == 'paid' %}
+                            <div id="revenue_chart"></div>
+                            {% else %}
+                            <div class="text-center py-5 bg-light rounded">
+                                <i data-lucide="bar-chart-2" class="text-muted mb-3 opacity-25"
+                                    style="width: 48px; height: 48px;"></i>
+                                <h4 class="text-muted opacity-50">Advanced Revenue Data</h4>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROI Stats -->
+                <div class="col-lg-4 mb-4">
+                    <div class="card bg-success text-white shadow border-0 gradient-success">
+                        <div class="card-body py-4">
+                            <div class="text-white-50 small text-uppercase fw-bold tracking-wider mb-2">{{ 'العائد على
+                                الاستثمار' if session.get('lang') == 'ar' else 'ROI (Return on Investment)' }}</div>
+                            <div class="h2 font-weight-bold mb-0">
+                                {% if current_user.plan == 'paid' %}
+                                {{ analysis.roi }}%
+                                {% else %}
+                                --- %
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8 mb-4">
+                    <div class="card shadow-soft border-0 h-100">
+                        <div class="card-header py-3 border-0">
+                            <h6 class="m-0 font-weight-bold text-primary d-flex align-items-center">
+                                <i data-lucide="bar-chart-2" class="me-2" style="width: 20px;"></i>
+                                {{ 'الإعلان مقابل التحويلات' if session.get('lang') == 'ar' else 'Ad Spend vs
+                                Conversions' }}
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            {% if current_user.plan == 'paid' %}
+                            <div id="spend_vs_conv_chart"></div>
+                            {% else %}
+                            <div class="text-center py-5 bg-body-tertiary rounded">
+                                <i data-lucide="scatter-chart" class="text-muted mb-3 opacity-25"
+                                    style="width: 48px; height: 48px;"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI REVENUE PREDICTION (Enhanced with Profit/Loss Indicator) -->
+    <div class="slide-section d-flex flex-column justify-content-center">
+        <h3 class="mb-4 slide-title text-center">{{ 'المستقبل' if session.get('lang') == 'ar' else 'Future Outlook' }}
+        </h3>
+        <div class="position-relative">
+            <!-- Paywall Overlay for Free Users -->
+            {% if current_user.plan == 'free' %}
+            <div class="upgrade-overlay text-center p-5 shadow-xl border-0">
+                <div class="stats-card-icon mx-auto mb-4 icon-box-warning" style="width: 64px; height: 64px;">
+                    <i data-lucide="lock" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h3 class="fw-bold mb-3">
+                    {{ 'التوقعات المستقبلية' if session.get('lang') == 'ar' else 'Future Outlook' }}
+                </h3>
+                <p class="mb-4 text-muted px-3" style="max-width: 500px;">
+                    {{ 'احصل على توقعات دقيقة لإيراداتك المستقبلية باستخدام نماذج الذكاء الاصطناعي من خلال الترقية
+                    للباقة المدفوعة.' if session.get('lang') == 'ar' else
+                    'Unlock advanced predictive models that estimate your future revenue with precision. Upgrade to
+                    Pro.' }}
+                </p>
+                <a href="{{ url_for('main.upgrade') }}" class="btn btn-primary btn-lg fw-bold shadow-lg px-5">
+                    <i data-lucide="sparkles" class="me-2" style="width: 20px;"></i> {{ 'ترقية الآن' if
+                    session.get('lang') == 'ar' else 'Upgrade to Pro' }}
+                </a>
+            </div>
+            {% endif %}
+
+            <div class="row mt-4 mb-4 {{ 'blurred-content' if current_user.plan == 'free' }}">
+                <div class="col-12">
+                    <div class="card shadow-soft border-0 bg-body-tertiary gradient-light-blue-soft">
+                        <div class="card-header bg-transparent py-4 border-0">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <h5 class="m-0 font-weight-bold text-primary d-flex align-items-center">
+                                    <i data-lucide="brain-circuit" class="me-2 text-indigo"></i>
+                                    {{ 'توقعات الإيرادات بذكاء اصطناعي' if session.get('lang') == 'ar' else 'AI Revenue
+                                    Prediction' }}
+                                </h5>
+                                <span
+                                    class="badge bg-indigo-soft text-indigo px-3 py-2 rounded-pill d-flex align-items-center">
+                                    <i data-lucide="sparkles" class="me-1" style="width: 14px;"></i> AI POWERED
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body px-4 pb-4">
+                            <div class="row align-items-center">
+                                <div class="col-lg-4 mb-4 mb-lg-0">
+                                    <div class="p-4 rounded-4 shadow-sm border">
+                                        <p class="text-muted small text-uppercase fw-bold mb-2 tracking-wider">
+                                            {{ 'التوقع القادم' if session.get('lang') == 'ar' else 'Projected Revenue'
+                                            }}
+                                        </p>
+                                        <div class="h1 fw-bold mb-2"
+                                            style="color: {{ '#10b981' if analysis.ai_is_profit else '#ef4444' if analysis.ai_is_profit is not none else '#64748b' }};">
+                                            {% if analysis.get('ai_prediction') is number %}
+                                            <span>
+                                                ${{ "{:,.2f}".format(analysis.ai_prediction) }}
+                                            </span>
+                                            {% else %}
+                                            <span>
+                                                {{ analysis.ai_prediction }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- Profit/Loss Indicator -->
+                                        {% if analysis.ai_is_profit is not none %}
+                                        <div class="mb-3">
+                                            <span
+                                                class="badge px-3 py-2 rounded-pill {{ 'badge-profit' if analysis.ai_is_profit else 'badge-loss' }}">
+                                                <i data-lucide="{{ 'trending-up' if analysis.ai_is_profit else 'trending-down' }}"
+                                                    class="me-1" style="width: 14px;"></i>
+                                                {{ analysis.ai_profit_label_ar if session.get('lang') == 'ar' else
+                                                analysis.ai_profit_label_en }}
+                                            </span>
+                                        </div>
+                                        {% endif %}
+
+                                        <p class="small text-muted mb-0">
+                                            {{ 'يعتمد التوقع على أداء الإنفاق والظهور والنقرات.' if session.get('lang')
+                                            ==
+                                            'ar' else 'Based on ad spend, impressions, and engagement trends.' }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="col-lg-8">
+                                    <div id="ai_chart"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="text-center py-5 mt-5">
+        <div class="stats-card-icon mx-auto mb-4 icon-box-slate" style="width: 100px; height: 100px;">
+            <i data-lucide="bar-chart-3" style="width: 48px; height: 48px; color: var(--primary);"></i>
+        </div>
+        <h2 class="fw-bold mb-3">{{ 'ابدأ رحلة تحليل بياناتك' if session.get('lang') == 'ar' else 'Insights start here.'
+            }}</h2>
+        <p class="text-muted mb-5 mx-auto opacity-75" style="max-width: 500px; font-size: 1.1rem;">
+            {{ 'قم برفع ملف CSV أو Excel للبدء في اكتشاف رؤى عميقة حول بياناتك.' if session.get('lang') == 'ar' else
+            'Upload your dataset to generate instant, interactive reports that scale with your business.' }}
+        </p>
+        <button class="btn btn-primary btn-lg px-5 shadow-xl py-3 d-flex align-items-center mx-auto"
+            data-bs-toggle="modal" data-bs-target="#uploadModal">
+            <i data-lucide="upload-cloud" class="me-2"></i> {{ 'رفع ملف الآن' if session.get('lang') == 'ar' else
+            'Upload File Now' }}
+        </button>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ 'رفع ملف جديد' if session.get('lang') == 'ar' else 'Upload New File' }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('dashboard.upload') }}" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">{{ 'اختر الملف (CSV / Excel)' if session.get('lang') == 'ar' else
+                            'Select File (CSV / Excel)' }}</label>
+                        <input type="file" name="file" class="form-control" accept=".csv, .xlsx, .xls" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ 'إلغاء' if
+                        session.get('lang') == 'ar' else 'Cancel' }}</button>
+                    <button type="submit" class="btn btn-primary">{{ 'رفع وتحليل' if session.get('lang') == 'ar' else
+                        'Upload & Analyze' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<!-- Plotly Scripts -->
+<script>
+    {% if analysis.get('customer_type_chart') %}
+    var customerGraph = {{ analysis.customer_type_chart | safe }};
+    Plotly.newPlot('customer_type_chart', customerGraph.data, customerGraph.layout, { responsive: true });
+    {% endif %}
+
+    {% if analysis.get('channel_impressions_chart') %}
+    var channelGraph = {{ analysis.channel_impressions_chart | safe }};
+    Plotly.newPlot('channel_impressions_chart', channelGraph.data, channelGraph.layout, { responsive: true });
+    {% endif %}
+
+    {% if current_user.plan == 'paid' %}
+    {% if analysis.get('revenue_chart') %}
+    var revenueGraph = {{ analysis.revenue_chart | safe }};
+    Plotly.newPlot('revenue_chart', revenueGraph.data, revenueGraph.layout, { responsive: true });
+    {% endif %}
+
+    {% if analysis.get('spend_vs_conv_chart') %}
+    var spendGraph = {{ analysis.spend_vs_conv_chart | safe }};
+    Plotly.newPlot('spend_vs_conv_chart', spendGraph.data, spendGraph.layout, { responsive: true });
+    {% endif %}
+
+    {% if analysis.get('ai_chart') %}
+    var aiGraph = {{ analysis.ai_chart | safe }};
+    Plotly.newPlot('ai_chart', aiGraph.data, aiGraph.layout, { responsive: true });
+    {% endif %}
+    {% endif %}
+
+    // Ensure charts match current theme on load
+    updateChartsTheme(document.documentElement.getAttribute('data-theme'));
+
+    // PDF Export Function
+    function exportPDF() {
+        const element = document.querySelector('.container');
+        const opt = {
+            margin: 0.5,
+            filename: 'report.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2 },
+            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+{% endblock %}
